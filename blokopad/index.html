@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Блокопад — кристальная головоломка · ХОДОМ</title>
+<meta name="description" content="Блокопад — светлая головоломка о самоцветах: 9 режимов, 500 уровней, 10 цветов, 8 материалов, честная рука без тупиков и Искорка. Играть онлайн или в Android-версии.">
+<meta property="og:title" content="Блокопад — кристальная головоломка">
+<meta property="og:description" content="9 режимов, 500 уровней, 54 фигуры и Искорка. Собирайте самоцветы на кристальной поляне.">
+<meta property="og:image" content="https://artemdemyahin-lgtm.github.io/hodom-games/blokopad/assets/feature.png">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#e8f5e5">
+<link rel="icon" href="assets/icon.png">
+<style>
+@font-face{font-family:Nunito;src:url(assets/nunito-cyrillic.woff2) format("woff2");font-weight:200 1000;font-display:swap;unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:Nunito;src:url(assets/nunito-latin.woff2) format("woff2");font-weight:200 1000;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Rubik;src:url(assets/rubik-cyrillic.woff2) format("woff2");font-weight:300 900;font-display:swap;unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:Rubik;src:url(assets/rubik-latin.woff2) format("woff2");font-weight:300 900;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+:root{--ink:#1c4b3d;--muted:#56796c;--cream:#fffdf5;--paper:#fffefa;--mint:#eaf8ec;--green:#25a583;--green-dark:#147a61;--gold:#ffc25c;--pink:#f277a4;--line:#d5ead9;--radius:26px;--shadow:0 22px 60px rgba(28,84,62,.14)}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+html,body{max-width:100%;overflow-x:hidden}
+body{margin:0;color:var(--ink);font:17px/1.65 Nunito,"Segoe UI",system-ui,-apple-system,Arial,sans-serif;background:radial-gradient(80% 50% at 88% 0%,#fff4c9 0%,rgba(255,244,201,0) 60%),radial-gradient(70% 45% at 6% 22%,#d8f0e7 0%,rgba(216,240,231,0) 60%),linear-gradient(180deg,#f6fbf1,#e7f5e8 55%,#d4efdd)}
+h1,h2,h3,.logo{font-family:Rubik,"Segoe UI",system-ui,sans-serif;letter-spacing:-.02em}
+a{color:var(--green-dark);text-decoration-thickness:1.5px;text-underline-offset:3px}
+.wrap{width:100%;max-width:1140px;margin:0 auto;padding:0 22px}
+header.top{position:sticky;top:0;z-index:20;background:rgba(246,251,241,.86);backdrop-filter:blur(14px);border-bottom:1px solid rgba(213,234,217,.8)}
+.topin{display:flex;align-items:center;gap:14px;padding:12px 22px;max-width:1140px;margin:0 auto}
+.brand{display:flex;align-items:center;gap:10px;font-weight:900;font-size:18px;letter-spacing:-.01em;color:var(--ink);text-decoration:none}
+.brand img{width:38px;height:38px;border-radius:12px;box-shadow:0 5px 14px rgba(28,84,62,.18)}
+.brand small{display:block;font:700 10px/1.1 Nunito,sans-serif;letter-spacing:.18em;color:var(--muted);text-transform:uppercase}
+nav.topnav{margin-left:auto;display:flex;gap:16px;align-items:center;flex-wrap:wrap;font-size:14.5px;font-weight:800}
+nav.topnav a{text-decoration:none;color:var(--ink);padding:7px 4px}
+nav.topnav a:hover{color:var(--green-dark)}
+nav.topnav a.play{background:var(--green);color:#fff;border-radius:99px;padding:9px 16px;box-shadow:0 7px 18px rgba(18,130,102,.25)}
+.hero{padding:44px 0 28px}
+.herogrid{display:grid;grid-template-columns:minmax(0,1.04fr) minmax(0,.96fr);gap:40px;align-items:center}
+.kicker{display:inline-flex;align-items:center;gap:8px;background:#fffdf4;border:1px solid #f2dfa7;border-radius:99px;padding:7px 15px;font:800 12px/1 Nunito,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#8b6a17}
+.kicker i{width:7px;height:7px;border-radius:50%;background:var(--gold);display:inline-block}
+h1{font-size:clamp(44px,7.4vw,86px);line-height:.98;margin:18px 0 12px;color:#175b49;text-shadow:0 3px 0 #fff,0 8px 20px rgba(20,90,70,.10)}
+h1 span{background:linear-gradient(180deg,#38b294,#158269);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none}
+.lead{font-size:clamp(17px,2vw,21px);line-height:1.5;color:#345e50;max-width:560px;margin:0 0 22px}
+.btns{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:22px 0 18px}
+.cta{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:56px;padding:14px 26px;border-radius:20px;font:900 19px/1.1 Rubik,sans-serif;text-decoration:none;color:#3f2b03;background:linear-gradient(180deg,#ffd884,#ffb447);box-shadow:0 7px 0 #dd8c26,0 18px 34px rgba(190,125,30,.22);transition:transform .15s ease}
+.cta:hover{transform:translateY(-2px)}
+.cta.green{color:#fff;background:linear-gradient(180deg,#33c5a0,#1a9a7d);box-shadow:0 7px 0 #0e705e,0 18px 34px rgba(18,130,102,.24)}
+.cta.small{min-height:48px;font-size:15px;padding:11px 20px;border-radius:16px}
+.ghost{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:14px;background:#fff;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:800}
+.badges{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.badge{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:99px;background:#fff;border:1px solid var(--line);font-size:13px;font-weight:800;color:#356452}
+.heroart{position:relative}
+.heroart .feature{display:block;width:100%;height:auto;border-radius:28px;box-shadow:var(--shadow);border:1px solid #fff}
+.heroart .float{position:absolute;right:-8px;bottom:-20px;background:#fff;border-radius:20px;padding:12px 16px;box-shadow:0 16px 40px rgba(28,84,62,.2);border:1px solid var(--line);display:flex;gap:10px;align-items:center;font-size:13px;font-weight:800}
+.heroart .float img{width:44px;height:44px;border-radius:14px}
+section.block{padding:34px 0}
+h2{font-size:clamp(28px,4.4vw,44px);line-height:1.12;margin:0 0 10px}
+.sub{color:var(--muted);font-size:17px;margin:0 0 22px;max-width:760px}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);padding:22px 22px 20px;box-shadow:0 12px 30px rgba(28,84,62,.06)}
+.card .ico{width:48px;height:48px;border-radius:15px;display:grid;place-items:center;font-size:24px;font-weight:900;background:linear-gradient(140deg,#e4f7e9,#c7eeda);color:#15705c;margin-bottom:10px}
+.card h3{font-size:21px;margin:0 0 6px;line-height:1.2}
+.card p{margin:0;color:#4f7164;font-size:15.5px}
+.gallery{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin-top:8px}
+.shot{position:relative;display:block;border-radius:20px;overflow:hidden;background:#fff;border:1px solid var(--line);box-shadow:0 10px 26px rgba(28,84,62,.10);transition:transform .18s ease}
+.shot:hover{transform:translateY(-4px)}
+.shot img{display:block;width:100%;height:auto;aspect-ratio:9/16;object-fit:cover}
+.shot span{position:absolute;left:8px;right:8px;bottom:8px;background:rgba(255,254,245,.94);border-radius:10px;padding:5px 8px;font-size:11.5px;font-weight:900;text-align:center;color:#285646;line-height:1.2}
+.twocol{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);padding:24px;box-shadow:0 12px 30px rgba(28,84,62,.06)}
+.panel h3{margin:0 0 8px;font-size:23px}
+.panel p,.panel li{color:#476a5d;font-size:15.8px}
+.panel ul{margin:8px 0 0;padding-left:20px}
+.panel li{margin:6px 0}
+.adbox{background:linear-gradient(140deg,#fffaf0,#f2fbef);border:1px solid #f0e0b5}
+.adbox h3{color:#7b5a15}
+.note{font-size:13.5px;color:var(--muted);margin-top:12px}
+footer{margin-top:30px;border-top:1px solid var(--line);background:#f8fcf6;padding:28px 0 40px;color:var(--muted);font-size:13.5px}
+.footin{display:flex;gap:22px;justify-content:space-between;flex-wrap:wrap;align-items:flex-start}
+.footin b{color:var(--ink)}
+.footlinks{display:flex;gap:16px;flex-wrap:wrap}
+.footlinks a{font-weight:800;text-decoration:none}
+.smallprint{max-width:680px;margin-top:8px;line-height:1.55}
+.tag{display:inline-block;background:#e9f8ee;color:#1a6e5b;border:1px solid #c7ecd8;border-radius:99px;padding:2px 9px;font-size:12px;font-weight:800;margin-right:4px}
+@media(max-width:900px){.herogrid{grid-template-columns:1fr;gap:24px}.hero{padding-top:26px}.cards{grid-template-columns:1fr 1fr}.gallery{grid-template-columns:repeat(4,minmax(0,1fr))}.heroart .float{right:8px}}
+@media(max-width:620px){.wrap{padding:0 16px}.topin{padding:10px 16px}nav.topnav{gap:8px;font-size:13px}nav.topnav a:not(.play){display:none}.brand{font-size:16px}.cards{grid-template-columns:1fr}.gallery{grid-template-columns:repeat(2,minmax(0,1fr))}.twocol{grid-template-columns:1fr}.cta{width:100%}.heroart .float{position:static;margin-top:12px;width:max-content}.badges{margin-top:12px}h1{font-size:clamp(42px,13vw,64px)}}
+</style>
+</head>
+<body>
+<header class="top"><div class="topin">
+  <a class="brand" href="./"><img src="assets/icon.png" alt="Искорка"><span>БЛОКОПАД<small>студия ХОДОМ</small></span></a>
+  <nav class="topnav" aria-label="Навигация">
+    <a href="#about">Об игре</a><a href="#gallery">Скриншоты</a><a href="#ads">Реклама</a><a href="privacy.html">Политика</a>
+    <a class="play" href="play/">Играть онлайн</a>
+  </nav>
+</div></header>
+
+<main>
+<div class="wrap hero">
+  <div class="herogrid">
+    <div>
+      <span class="kicker"><i></i> Кристальная поляна · 2.0</span>
+      <h1>БЛОКОПАД<span>.</span></h1>
+      <p class="lead">Собирайте утреннее сияние: <strong>9 режимов</strong>, <strong>500 уровней</strong> в десяти мирах, 54 фигуры, 10 цветов и 8 материалов. Добрый маскот Искорка, честная рука без тупиков и реклама в меру.</p>
+      <div class="btns">
+        <a class="cta" href="play/">✦ Играть онлайн</a>
+        <a class="ghost" href="privacy.html">Политика конфиденциальности</a>
+      </div>
+      <div class="badges" aria-label="Ключевые особенности">
+        <span class="badge">500 уровней</span><span class="badge">9 режимов</span><span class="badge">10 цветов</span><span class="badge">8 материалов</span><span class="badge">Без тупиков</span><span class="badge">Android · готовится к RuStore</span>
+      </div>
+      <p class="note">Веб-версия бесплатна и работает без рекламы и аналитики. Android-версия для RuStore — с добровольным согласием на рекламу и аналитику.</p>
+    </div>
+    <div class="heroart">
+      <img class="feature" src="assets/feature.png" width="1024" height="500" alt="Блокопад 2.0 — Кристальная головоломка: Искорка и самоцветы">
+      <div class="float"><img src="assets/icon.png" alt=""><span>Искорка ждёт<br>на поляне</span></div>
+    </div>
+  </div>
+</div>
+
+<section class="block" id="about"><div class="wrap">
+  <h2>Что внутри</h2>
+  <p class="sub">От спокойной классики до цепной реакции, бомб и зеркала. Играйте в браузере или на Android — прогресс сохраняется на устройстве.</p>
+  <div class="cards">
+    <article class="card"><div class="ico">9</div><h3>Девять режимов</h3><p>Классика, Приключение, Цепная реакция, Бомбы, Ежедневное испытание, Спасение, На время, Зеркало и Дзен.</p></article>
+    <article class="card"><div class="ico">500</div><h3>Путь по мирам</h3><p>10 миров по 50 уровней, 50 особых испытаний, звёзды, награды и карта-маршрут от Солнечной поляны до Радужной планеты.</p></article>
+    <article class="card"><div class="ico">✦</div><h3>Кристаллы и Искорка</h3><p>Гранёные самоцветы десяти цветов, восемь материалов, искренние эмоции и забота о настроении игрока.</p></article>
+    <article class="card"><div class="ico">✓</div><h3>Честная рука</h3><p>Классика проверяет, что все три фигуры можно поставить по очереди. В бесконечных режимах — автоспасение вместо тупика.</p></article>
+    <article class="card"><div class="ico">◆</div><h3>Очки — за линии</h3><p>Просто поставить фигуру — ещё не победа: счёт растёт только за очищенные линии, каскады и бонусные спецблоки.</p></article>
+    <article class="card"><div class="ico">♫</div><h3>Спокойная шкатулка</h3><p>Светлая музыкальная тема, мягкие звуки и локальная графика без внешних загрузок и слежки.</p></article>
+  </div>
+</div></section>
+
+<section class="block" id="gallery"><div class="wrap">
+  <h2>Скриншоты</h2>
+  <p class="sub">Настоящие экраны Android-версии 2.0. Листайте — каждый кадр кликабелен.</p>
+  <div class="gallery">
+    <a class="shot" href="screenshots/01-home.png"><img loading="lazy" src="screenshots/01-home.png" alt="Главное меню Блокопада"><span>Главное меню</span></a>
+    <a class="shot" href="screenshots/02-modes.png"><img loading="lazy" src="screenshots/02-modes.png" alt="Экран режимов"><span>9 режимов</span></a>
+    <a class="shot" href="screenshots/03-adventure.png"><img loading="lazy" src="screenshots/03-adventure.png" alt="Карта приключения"><span>Карта 500 уровней</span></a>
+    <a class="shot" href="screenshots/07-game-classic.png"><img loading="lazy" src="screenshots/07-game-classic.png" alt="Классика"><span>Классика</span></a>
+    <a class="shot" href="screenshots/08-game-bombs.png"><img loading="lazy" src="screenshots/08-game-bombs.png" alt="Бомбы"><span>Бомбы</span></a>
+    <a class="shot" href="screenshots/09-game-mirror.png"><img loading="lazy" src="screenshots/09-game-mirror.png" alt="Зеркало"><span>Зеркало</span></a>
+    <a class="shot" href="screenshots/10-game-chain.png"><img loading="lazy" src="screenshots/10-game-chain.png" alt="Цепная реакция"><span>Цепная реакция</span></a>
+    <a class="shot" href="screenshots/04-collection.png"><img loading="lazy" src="screenshots/04-collection.png" alt="Коллекция оформлений"><span>Коллекция</span></a>
+    <a class="shot" href="screenshots/05-rewards.png"><img loading="lazy" src="screenshots/05-rewards.png" alt="Награды"><span>Награды</span></a>
+    <a class="shot" href="screenshots/06-profile.png"><img loading="lazy" src="screenshots/06-profile.png" alt="Профиль"><span>Профиль</span></a>
+    <a class="shot" href="screenshots/11-result.png"><img loading="lazy" src="screenshots/11-result.png" alt="Результат"><span>Результат</span></a>
+    <a class="shot" href="assets/icon.png"><img loading="lazy" src="assets/icon.png" alt="Иконка Блокопада"><span>Иконка</span></a>
+  </div>
+  <p class="note">Скриншоты сняты с demo-APK 2.0; витринное состояние (уровень, монеты, рекорды) задано через QA-API. Ссылка на RuStore появится после публикации.</p>
+</div></section>
+
+<section class="block" id="ads"><div class="wrap">
+  <h2>Реклама в меру</h2>
+  <div class="twocol">
+    <div class="panel adbox">
+      <h3>Межстраничная — раз в 6 уровней</h3>
+      <p>В режиме «Приключение» после каждых 6 пройденных уровней при нажатии кнопки «Следующий уровень» показывается один межстраничный ролик — и только потом начинается следующий уровень. В остальных режимах и при повторном прохождении межстраничной рекламы нет.</p>
+      <p>Никаких баннеров в меню, на поле и в активной партии. Реклама не показывается без согласия, офлайн и до согласия на экране первого запуска.</p>
+    </div>
+    <div class="panel">
+      <h3>Бонусные ролики — по желанию</h3>
+      <ul>
+        <li>Подсказка, замена фигур, обновление руки в дзене;</li>
+        <li>Продолжение партии (+3 хода в приключении);</li>
+        <li>Удвоение награды и дополнительная награда дня.</li>
+      </ul>
+      <p>Награда начисляется только после подтверждённого показа. Отказ от рекламы не ограничивает игру: все режимы, прогресс, 500 уровней, коллекция и награды остаются доступны.</p>
+    </div>
+  </div>
+  <div class="panel" style="margin-top:16px">
+    <h3>Что с данными</h3>
+    <p>Игровой прогресс хранится локально на устройстве. Реклама (Yandex Mobile Ads) и обезличенная аналитика (AppMetrica) подключаются только после отдельного добровольного согласия; согласие на аналитику можно изменить в профиле. Подробно — в <a href="privacy.html">Политике конфиденциальности</a>.</p>
+  </div>
+</div></section>
+</main>
+
+<footer><div class="wrap footin">
+  <div><b>ХОДОМ · Блокопад 2.0</b><div class="smallprint">© 2026 ХОДОМ · Демьяхин Артём Сергеевич. Игра предназначена для пользователей 16+. Android-версия готовится к публикации в RuStore. Веб-версия — демонстрационная, без рекламы и сбора аналитики.</div></div>
+  <div class="footlinks"><a href="play/">Играть онлайн</a><a href="privacy.html">Политика конфиденциальности</a><a href="https://github.com/artemdemyahin-lgtm/hodom-games">GitHub</a><a href="mailto:hodom.games@yandex.ru">hodom.games@yandex.ru</a></div>
+</div></footer>
+</body>
+</html>
