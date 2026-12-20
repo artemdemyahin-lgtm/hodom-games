@@ -13,6 +13,7 @@
     const demoBlock = webDemoInterstitialAllowed ? null : "demo_disabled";
     const adventureNextGate = demoBlock || (!online ? "offline" : null);
     const legacyGate = adventureNextGate || (now - webInstallAt < 3e5 ? "new_install" : null) || (now - webLastInterstitialAt < 18e4 ? "cooldown" : null) || (now - webLastRewardedAt < 12e4 ? "after_reward" : null);
+    const endlessGate = demoBlock || (!online ? "offline" : null) || (now - webInstallAt < 3e5 ? "new_install" : null) || (webLastInterstitialAt > 0 && now - webLastInterstitialAt < 3e5 ? "cooldown" : null) || (webLastRewardedAt > 0 && now - webLastRewardedAt < 12e4 ? "after_reward" : null);
     return {
       ok: true,
       action,
@@ -36,6 +37,10 @@
       adventureNextReady: !adventureNextGate,
       legacyInterstitialGate: legacyGate || "ready",
       legacyInterstitialReady: !legacyGate,
+      endlessPlacement: "endless_break",
+      endlessBreakEveryMs: 3e5,
+      endlessBreakGate: endlessGate || "ready",
+      endlessBreakReady: !endlessGate,
       newInstallGraceMs: 3e5,
       interstitialGapMs: 18e4,
       afterRewardGapMs: 12e4
@@ -190,7 +195,21 @@
         fail("not_between_games");
         return;
       }
-      if (placement !== "adventure_next") {
+      if (placement === "endless_break") {
+        const now = Date.now();
+        if (now - webInstallAt < 3e5) {
+          fail("new_install");
+          return;
+        }
+        if (webLastInterstitialAt > 0 && now - webLastInterstitialAt < 3e5) {
+          fail("cooldown");
+          return;
+        }
+        if (webLastRewardedAt > 0 && now - webLastRewardedAt < 12e4) {
+          fail("after_reward");
+          return;
+        }
+      } else if (placement !== "adventure_next") {
         const now = Date.now();
         if (now - webInstallAt < 3e5) {
           fail("new_install");
@@ -98965,6 +98984,9 @@
   var CONSENT_VERSION = 1;
   var ADVENTURE_INTERSTITIAL_EVERY = 6;
   var ADVENTURE_INTERSTITIAL_COUNTER_MAX = 1e5;
+  var ENDLESS_INTERSTITIAL_EVERY_MS = 5 * 6e4;
+  var ENDLESS_INTERSTITIAL_MODES = Object.freeze(["classic", "gravity", "mirror", "zen"]);
+  var ENDLESS_INTERSTITIAL_CLOCK_MAX_MS = 24 * 60 * 60 * 1e3;
   var MAX_LEVEL = 99;
   var TOTAL_BUILDINGS = CITY_BUILDINGS.length;
   var CHEST_THRESHOLDS = ACHIEVEMENT_CHESTS.map((c) => c.threshold);
@@ -99124,7 +99146,7 @@
       story: { completed: {}, bestStars: {} },
       // Каденс interstitial в приключении: успешные прохождения с последней
       // попытки показа. Новое поле схемы v2; старые сохранения получают 0.
-      ads: { adventureCompletionsSinceInterstitial: 0 },
+      ads: { adventureCompletionsSinceInterstitial: 0, endlessActiveMs: 0 },
       game: null,
       lastRun: null,
       lastResult: null,
@@ -99302,6 +99324,7 @@
       0,
       ADVENTURE_INTERSTITIAL_COUNTER_MAX
     );
+    state2.ads.endlessActiveMs = int(adsSrc.endlessActiveMs, 0, 0, ENDLESS_INTERSTITIAL_CLOCK_MAX_MS);
     state2.game = src2.game ? hydrateRun(src2.game) : null;
     state2.lastRun = src2.lastRun ? hydrateRun(src2.lastRun) : null;
     if (src2.lastResult && typeof src2.lastResult === "object") {
@@ -100194,6 +100217,40 @@
     state2.ads.adventureCompletionsSinceInterstitial = 0;
     return true;
   }
+  function isEndlessInterstitialMode(mode) {
+    return ENDLESS_INTERSTITIAL_MODES.includes(mode);
+  }
+  function endlessActiveMs(state2) {
+    const n = Number(state2 && state2.ads && state2.ads.endlessActiveMs);
+    if (!Number.isFinite(n) || n <= 0) return 0;
+    return Math.min(ENDLESS_INTERSTITIAL_CLOCK_MAX_MS, Math.floor(n));
+  }
+  function addEndlessActiveMs(state2, dtMs) {
+    const dt = Math.max(0, Number(dtMs) || 0);
+    if (!state2) return 0;
+    if (!state2.ads || typeof state2.ads !== "object") state2.ads = {};
+    state2.ads.endlessActiveMs = Math.min(
+      ENDLESS_INTERSTITIAL_CLOCK_MAX_MS,
+      endlessActiveMs(state2) + dt
+    );
+    return state2.ads.endlessActiveMs;
+  }
+  function resetEndlessAdClock(state2) {
+    if (!state2) return 0;
+    if (!state2.ads || typeof state2.ads !== "object") state2.ads = {};
+    state2.ads.endlessActiveMs = 0;
+    return 0;
+  }
+  function isEndlessInterstitialDue(state2, run) {
+    return Boolean(
+      run && isEndlessInterstitialMode(run.mode) && !run.challenge && state2 && state2.settings && state2.settings.adsConsent === true && endlessActiveMs(state2) >= ENDLESS_INTERSTITIAL_EVERY_MS
+    );
+  }
+  function consumeEndlessInterstitial(state2, run) {
+    if (!isEndlessInterstitialDue(state2, run)) return false;
+    resetEndlessAdClock(state2);
+    return true;
+  }
   function recordRunResult(state2, runInput, now = Date.now()) {
     var _a, _b;
     const run = runInput || state2.game;
@@ -100349,7 +100406,9 @@
       crystals: payout,
       ...changes,
       adventureCompletionsSinceInterstitial: adventureCompletionsSinceInterstitial(state2),
-      adventureInterstitialDue: isAdventureInterstitialDue(state2)
+      adventureInterstitialDue: isAdventureInterstitialDue(state2),
+      endlessActiveMs: endlessActiveMs(state2),
+      endlessInterstitialDue: isEndlessInterstitialDue(state2, run)
     };
   }
   function setConsent(state2, { ads: ads2 = false, analytics: analytics2 = false } = {}, now = Date.now()) {
@@ -101081,12 +101140,13 @@
           type: "ul",
           items: [
             "вознаграждаемые ролики, которые пользователь запускает добровольно, — за продолжение партии, подсказку, замену фигур, удвоение награды и дополнительную награду дня;",
-            "межстраничная (interstitial) реклама в режиме «Приключение» — после каждых 6 пройденных уровней, в момент нажатия кнопки «Следующий уровень»; в остальных режимах и при повторном прохождении уровня межстраничная реклама не показывается;"
+            "межстраничная (interstitial) реклама в режиме «Приключение» — после каждых 6 пройденных уровней, в момент нажатия кнопки «Следующий уровень»; при повторном прохождении уровня и в конечных режимах («Бомбы», «Ежедневное испытание», «Спасение», «На время») межстраничная реклама не показывается;",
+            "межстраничная (interstitial) реклама в бесконечных режимах «Классика», «Цепная реакция», «Зеркало» и «Дзен» — не чаще одного раза в 5 минут активной игры: на границе хода (после завершения анимации, когда поле готово) или на экране результата, если 5 минут активной игры истекли к концу партии; время на паузе, в меню и в фоне не засчитывается; после добровольного rewarded-ролика отсчёт начинается заново;"
           ]
         },
         {
           type: "p",
-          text: "Реклама не показывается при запуске Приложения, в активной партии, в меню, в городе, коллекции и на экране наград. Межстраничная реклама возможна только в приключении — после каждых 6 пройденных уровней при нажатии «Следующий уровень»; бонусные rewarded-ролики запускаются только по нажатию кнопки с иконкой видео."
+          text: "Реклама не показывается при запуске Приложения, в меню, в городе, коллекции и на экране наград, а также во время активного хода. Межстраничная реклама возможна в приключении — после каждых 6 пройденных уровней при нажатии «Следующий уровень»; в бесконечных режимах — не чаще одного раза в 5 минут активной игры на границе хода или на экране результата. Бонусные rewarded-ролики запускаются только по нажатию кнопки с иконкой видео."
         },
         {
           type: "p",
@@ -107102,6 +107162,7 @@
     let busy = false;
     let paused = false;
     let adBusy = false;
+    let endlessBreakInFlight = false;
     let overHandled = false;
     let hostPaused2 = false;
     let pauseOpen = false;
@@ -109358,6 +109419,8 @@
         lastFrame = performance.now();
       }
       track("ad_reward_granted", { placement, mode: run.mode });
+      resetEndlessAdClock(state2);
+      saveGame();
       return true;
     }
     function flashHintOnBoard() {
@@ -110344,6 +110407,40 @@
       scheduleLayout();
       if (!hasMoves(run.board, run.hand, { mirror: isMirror })) later(() => ensureNotStuck(), 700);
     }
+    async function showEndlessBreakIfDue() {
+      if (endlessBreakInFlight || destroyed || run.over || overHandled || paused || pauseOpen || adBusy || busy || drag || pointerSession) return;
+      if (typeof ctx2.maybeInterstitial !== "function") return;
+      if (!isEndlessInterstitialDue(state2, run)) return;
+      if (!consumeEndlessInterstitial(state2, run)) return;
+      endlessBreakInFlight = true;
+      adBusy = true;
+      paused = true;
+      drag = null;
+      pointerSession = null;
+      hover = null;
+      selected = -1;
+      returning = null;
+      hint = null;
+      renderHand();
+      updateHud();
+      updateActions();
+      saveGame();
+      try {
+        await ctx2.maybeInterstitial("endless_break");
+      } catch (_) {
+      }
+      endlessBreakInFlight = false;
+      if (destroyed) return;
+      adBusy = false;
+      if (!document.hidden && !hostPaused2 && !pauseOpen && !run.over && !overHandled) {
+        paused = false;
+        lastFrame = performance.now();
+        lastAutoSave = lastFrame;
+      }
+      updateActions();
+      updateHud();
+      if (!moodTimer) refreshBaseMood();
+    }
     function updateDynamic(now) {
       updateScoreAnim(now);
       if (isBlitz && now - lastTimerPaint > 70) {
@@ -110358,12 +110455,18 @@
       lastFrame = now;
       if (!paused && !busy && !adBusy && !overHandled && !pauseOpen && !run.over && run.active) {
         const ended = tickRun(run, dt);
+        const endless = isEndlessInterstitialMode(run.mode) && !run.challenge;
+        if (endless && state2.settings && state2.settings.adsConsent) {
+          addEndlessActiveMs(state2, dt);
+        }
         if (isBlitz && now - lastTimerPaint > 70) {
           lastTimerPaint = now;
           paintTimer();
         }
         if (ended) {
           handleRunOver(340);
+        } else if (endless && !drag && !pointerSession && isEndlessInterstitialDue(state2, run)) {
+          showEndlessBreakIfDue();
         }
       }
       updateDynamic(now);
@@ -115546,6 +115649,7 @@
       return;
     }
     ctx2.analytics.track("ad_reward_granted", { placement: "continue", mode: run.mode });
+    resetEndlessAdClock(ctx2.state);
     const cont = applyContinueToActive(ctx2.state, Date.now());
     if (!cont.ok) {
       ctx2.toast("Не удалось продолжить партию — начните заново", { icon: "info", kind: "error" });
@@ -115579,6 +115683,7 @@
       return;
     }
     ctx2.analytics.track("ad_reward_granted", { placement: "double_materials", mode: run.mode });
+    resetEndlessAdClock(ctx2.state);
     const fin = finalizeRunForResult(ctx2, run, { silent: true });
     if (!fin.lr) {
       ctx2.toast("Не удалось сохранить результат", { icon: "info", kind: "error" });
@@ -116433,6 +116538,7 @@
       dateKey: dailyDateKey(new Date(now)),
       now
     });
+    if (isEndlessInterstitialMode(mode)) resetEndlessAdClock(state);
     setActiveRun(state, run);
     if (challenge) {
       try {
@@ -116457,6 +116563,11 @@
     if (!run.over) finishRun(run, run.endReason || "no_moves", Date.now());
     saveNow({ silent: true });
     showResultOverlay(ctx, run);
+    if (isEndlessInterstitialMode(run.mode) && !run.challenge && consumeEndlessInterstitial(state, run)) {
+      saveNow({ silent: true });
+      Promise.resolve().then(() => maybeInterstitial("endless_break")).catch(() => {
+      });
+    }
   }
   function resumeGameAfterContinue() {
     if (!state.game) {
