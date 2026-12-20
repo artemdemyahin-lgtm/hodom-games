@@ -9,8 +9,9 @@
 :root{--ink:#162433;--muted:#536577;--line:#d9e3ed;--paper:#ffffff;--soft:#f3f7fb;--gold:#b7791f;--navy:#17324d;--accent:#e8a63c}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
+html,body{max-width:100%;overflow-x:hidden}
 body{margin:0;background:#eef3f8;color:var(--ink);font:17px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PT Sans",Arial,sans-serif;-webkit-text-size-adjust:100%}
-.page{max-width:880px;margin:0 auto;background:var(--paper);min-height:100vh;box-shadow:0 0 0 1px rgba(20,45,70,.06);}
+.page{width:100%;max-width:880px;margin:0 auto;background:var(--paper);min-height:100vh;box-shadow:0 0 0 1px rgba(20,45,70,.06);overflow-wrap:break-word;}
 header.hero{background:linear-gradient(135deg,#122a40 0%,#1b3d5c 60%,#29557a 100%);color:#fff;padding:34px 26px 28px}
 .brand{display:flex;align-items:center;gap:14px;margin-bottom:26px}
 .logo{width:48px;height:48px;flex:0 0 48px;border-radius:12px;background:linear-gradient(145deg,#ffc969,#d58b21);position:relative;box-shadow:inset 0 0 0 2px rgba(255,255,255,.35)}
@@ -38,8 +39,9 @@ a{color:#185a8e;overflow-wrap:anywhere}
 .card{border:1px solid var(--line);border-radius:14px;padding:16px 18px;background:#fbfdff;margin:14px 0}
 .warn{border-left:4px solid var(--accent);background:#fff9ed;padding:13px 16px;border-radius:0 10px 10px 0;margin:14px 0}
 .ok{border-left:4px solid #2e9d73;background:#f0faf6;padding:13px 16px;border-radius:0 10px 10px 0;margin:14px 0}
-table{width:100%;border-collapse:collapse;margin:12px 0 16px;font-size:14.5px}
-th,td{border:1px solid var(--line);padding:9px 10px;text-align:left;vertical-align:top}
+table{width:100%;max-width:100%;table-layout:fixed;border-collapse:collapse;margin:12px 0 16px;font-size:14.5px}
+th,td{border:1px solid var(--line);padding:9px 10px;text-align:left;vertical-align:top;overflow-wrap:anywhere;word-break:break-word}
+code{white-space:normal;overflow-wrap:anywhere}
 th{background:#edf4fa;color:#17324d;font-weight:700}
 tr:nth-child(even) td{background:#fafcfe}
 .small{font-size:13.5px;color:var(--muted)}
@@ -55,8 +57,8 @@ footer strong{color:var(--navy)}
  main{padding:6px 18px 32px}
  footer{padding:18px 18px 28px}
  nav.toc ol{columns:1}
- table{display:block;overflow-x:auto;white-space:normal}
- th,td{min-width:130px}
+ table{font-size:13.5px}
+ th,td{padding:7px 8px}
  .meta{flex-direction:column;gap:3px}
 }
 @media print{
