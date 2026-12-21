@@ -1222,7 +1222,11 @@
 
 /* Тосты поверх игры — над нижними кнопками, не перекрывают руку. */
 #toastRoot[data-screen="game"] {
-  bottom: calc(62px + env(safe-area-inset-bottom, 0px)) !important;
+  /* Во время партии глобальные тосты не висят над рукой/полем: штатные
+     сообщения игры идут в g2-banner над доской, а стеклянные тосты (награды,
+     ошибки результата) показываются сверху — вне игровых фигур. */
+  top: calc(10px + env(safe-area-inset-top, 0px)) !important;
+  bottom: auto !important;
   z-index: 230;
 }
 

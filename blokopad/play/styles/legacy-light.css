@@ -1495,6 +1495,24 @@
 .consent-copy strong { color: var(--c-ink-deep); }
 .consent-copy p { color: #45695b; }
 .welcome-consent { border: 1px solid rgba(255, 255, 255, 0.95); }
+.consent-optin {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin-top: 6px;
+  color: #2f5d4f;
+  font: 800 10.5px/1.35 var(--c-font-body, 'Nunito', sans-serif);
+  cursor: pointer;
+}
+.consent-optin input {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  accent-color: #25a583;
+  cursor: pointer;
+}
+.consent-optin small { font-weight: 600; color: #5d7b6c; }
 .welcome-foot { color: #4c6e60; font-size: 9.5px; }
 .welcome-foot button {
   display: inline-flex;

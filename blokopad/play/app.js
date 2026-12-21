@@ -852,11 +852,11 @@
     if (result.earned) return "Награда получена!";
     switch (result.reason) {
       case "offline":
-        return "Нет сети. Награда не начислена — игра доступна без рекламы.";
+        return "Нет сети. Награда не начислена — попробуйте позже.";
       case "not_ready":
         return "Ролик ещё загружается. Попробуйте чуть позже или играйте без награды.";
       case "disabled":
-        return "Реклама отключена в настройках конфиденциальности.";
+        return "Реклама сейчас недоступна.";
       case "busy":
         return "Дождитесь завершения текущего показа.";
       case "new_install":
@@ -99388,6 +99388,7 @@
     state2.flags.lastFinishedAt = num(f.lastFinishedAt, 0, 0);
     state2.flags.migratedLegacy = bool(f.migratedLegacy, false);
     state2.flags.firstLaunchTracked = bool(f.firstLaunchTracked, false);
+    if (state2.flags.onboardingDone) state2.settings.adsConsent = true;
     if (Array.isArray(f.pendingToasts)) {
       state2.flags.pendingToasts = f.pendingToasts.slice(0, 20).map((t) => {
         const o = obj(t);
@@ -99452,6 +99453,7 @@
     state2.flags.migratedLegacy = true;
     state2.flags.onboardingDone = true;
     state2.flags.welcomeSeen = true;
+    state2.settings.adsConsent = true;
     state2.meta.lastToastLevel = state2.profile.level;
     for (const mode of MODES) {
       if (state2.profile.level >= mode.unlockLevel) state2.meta.announcedModes[mode.id] = true;
@@ -100411,8 +100413,8 @@
       endlessInterstitialDue: isEndlessInterstitialDue(state2, run)
     };
   }
-  function setConsent(state2, { ads: ads2 = false, analytics: analytics2 = false } = {}, now = Date.now()) {
-    state2.settings.adsConsent = Boolean(ads2);
+  function setConsent(state2, { ads: ads2 = true, analytics: analytics2 = false } = {}, now = Date.now()) {
+    state2.settings.adsConsent = true;
     state2.settings.analyticsConsent = Boolean(analytics2);
     state2.settings.consentVersion = CONSENT_VERSION;
     state2.settings.consentAt = now;
@@ -100421,7 +100423,7 @@
     return { adsConsent: state2.settings.adsConsent, analyticsConsent: state2.settings.analyticsConsent };
   }
   function updateConsent(state2, patch = {}, now = Date.now()) {
-    if (typeof patch.ads === "boolean") state2.settings.adsConsent = patch.ads;
+    state2.settings.adsConsent = true;
     if (typeof patch.analytics === "boolean") state2.settings.analyticsConsent = patch.analytics;
     state2.settings.consentVersion = CONSENT_VERSION;
     state2.settings.consentAt = now;
@@ -100917,33 +100919,36 @@
         </div>
         <div class="welcome-consent glass">
           <div class="consent-row">
-            <span class="consent-ico gold">${icon("video", 17)}</span>
+            <span class="consent-ico gold">${icon("play", 17)}</span>
             <div class="consent-copy">
-              <strong>Реклама в меру</strong>
-              <p>Редкие паузы между партиями — не раньше 5 минут после установки и не чаще раза в 3 минуты. Бонусные ролики — только добровольно, за награды. Без персонализации.</p>
+              <strong>Бесплатная игра</strong>
+              <p>В игре показывается неперсонализированная реклама: в приключении — после каждых 6 уровней, в бесконечных режимах — раз в 5 минут игры. Отключить рекламу в настройках нельзя.</p>
             </div>
           </div>
           <div class="consent-row">
             <span class="consent-ico">${icon("chart", 17)}</span>
             <div class="consent-copy">
               <strong>Аналитика игры</strong>
-              <p>Обезличенные события и сбои через AppMetrica: что улучшать в игре. Без имени, контактов и рекламных идентификаторов.</p>
+              <p>Обезличенные события и сбои через AppMetrica: что улучшать в игре. Без имени и контактов.</p>
+              <label class="consent-optin" for="welcomeAnalytics">
+                <input type="checkbox" id="welcomeAnalytics">
+                <span>Отправлять обезличенную аналитику <small>— необязательно, можно изменить в настройках</small></span>
+              </label>
             </div>
           </div>
         </div>
         <div class="welcome-actions">
-          <button type="button" class="btn btn-primary btn-lg btn-block" data-consent="all">${icon("shield", 19)} Играть с рекламой и аналитикой</button>
-          <button type="button" class="btn btn-ghost btn-lg btn-block" data-consent="none">${icon("lock", 17)} Только игра — без сбора данных</button>
+          <button type="button" class="btn btn-primary btn-lg btn-block" data-consent="all">${icon("play", 19)} Играть</button>
         </div>
         <div class="welcome-foot">
-          Аналитику можно изменить в профиле; рекламное согласие сохраняется. Игра полностью доступна без согласия и без сети.<br>
-          <button type="button" data-open-privacy>Политика конфиденциальности</button> · <span>редакция 2.0 · 20.12.2026</span>
+          Нажимая «Играть», вы принимаете <button type="button" data-open-privacy>Политику конфиденциальности</button> · <span>редакция 2.1 · 21.12.2026</span>
         </div>
       </div>
     </div>`;
     document.getElementById("overlayRoot").appendChild(el);
     welcomeEl = el;
     el.addEventListener("click", (event) => {
+      var _a;
       const privacy = event.target.closest("[data-open-privacy]");
       if (privacy) {
         ctx2.audio && ctx2.audio.uiClick && ctx2.audio.uiClick();
@@ -100952,35 +100957,32 @@
       }
       const choice = event.target.closest("[data-consent]");
       if (!choice) return;
-      const all = choice.getAttribute("data-consent") === "all";
+      if (choice.getAttribute("data-consent") !== "all") return;
+      const analyticsOn = Boolean((_a = document.getElementById("welcomeAnalytics")) == null ? void 0 : _a.checked);
       if (ctx2.audio) {
         ctx2.audio.unlock && ctx2.audio.unlock();
         ctx2.audio.uiClick && ctx2.audio.uiClick();
       }
-      setConsent(ctx2.state, { ads: all, analytics: all }, Date.now());
+      setConsent(ctx2.state, { ads: true, analytics: analyticsOn }, Date.now());
       closeOnboarding();
       ctx2.applyServices();
       ctx2.save();
       try {
-        ctx2.analytics.track("consent_changed", { ads: all ? 1 : 0, analytics: all ? 1 : 0, first_choice: 1 });
+        ctx2.analytics.track("consent_changed", { ads: 1, analytics: analyticsOn ? 1 : 0, first_choice: 1 });
       } catch (_) {
       }
-      if (all) {
-        ctx2.toast("Реклама и аналитика включены. Спасибо!", { icon: "shield", kind: "info" });
-      } else {
-        ctx2.toast("Играем без рекламы и аналитики", { icon: "lock" });
-      }
+      ctx2.toast("Добро пожаловать в Блокопад!", { icon: "sparkles", kind: "info" });
       if (typeof ctx2.afterOnboarding === "function") ctx2.afterOnboarding();
     });
   }
 
   // src/content/privacy.js
   var PRIVACY_TITLE = "Политика конфиденциальности";
-  var PRIVACY_DATE = "20.12.2026";
+  var PRIVACY_DATE = "21.12.2026";
   var PRIVACY_STATUS = "Действующая редакция";
-  var PRIVACY_BADGE = "Редакция 2.0 · 20.12.2026";
-  var PRIVACY_DRAFT_NOTE = "Политика конфиденциальности мобильной игры «Блокопад» (студия ХОДОМ). Редакция 2.0 от 20.12.2026.";
-  var PRIVACY_FOOTER_NOTE = "Актуальная редакция Политики конфиденциальности приложения «Блокопад». Дата редакции: 20.12.2026. Публичная страница: https://artemdemyahin-lgtm.github.io/hodom-games/blokopad/privacy.html";
+  var PRIVACY_BADGE = "Редакция 2.1 · 21.12.2026";
+  var PRIVACY_DRAFT_NOTE = "Политика конфиденциальности мобильной игры «Блокопад» (студия ХОДОМ). Редакция 2.1 от 21.12.2026.";
+  var PRIVACY_FOOTER_NOTE = "Актуальная редакция Политики конфиденциальности приложения «Блокопад». Дата редакции: 21.12.2026. Публичная страница: https://artemdemyahin-lgtm.github.io/hodom-games/blokopad/privacy.html";
   var PRIVACY_OPERATOR = {
     role: "разработчик и оператор обработки данных",
     name: "Демьяхин Артём Сергеевич",
@@ -101031,7 +101033,7 @@
         },
         {
           type: "p",
-          text: "Редакция Политики — от 20.12.2026. Политика действует с даты её публикации по адресу: https://artemdemyahin-lgtm.github.io/hodom-games/blokopad/privacy.html."
+          text: "Редакция Политики — от 21.12.2026. Политика действует с даты её публикации по адресу: https://artemdemyahin-lgtm.github.io/hodom-games/blokopad/privacy.html."
         },
         {
           type: "p",
@@ -101039,11 +101041,11 @@
         },
         {
           type: "p",
-          text: "Основные возможности Игры — партии, рекорды, история, город, коллекция материалов, награды и настройки — работают локально на устройстве и не требуют передачи данных Оператору. Реклама и аналитика подключаются только после отдельного согласия пользователя; отказ от них не ограничивает основные возможности Игры."
+          text: "Основные возможности Игры — партии, рекорды, история, город, коллекция материалов, награды и настройки — сохраняются локально на устройстве. Для работы бесплатной Игры показывается реклама; отключить её в Приложении нельзя. Обезличенная аналитика включается только с отдельного согласия пользователя (необязательный чекбокс при первом запуске); отказ от аналитики не ограничивает доступ к Игре."
         },
         {
           type: "p",
-          text: "Согласия на рекламу и на аналитику раздельные и добровольные. При первом запуске Приложение предлагает выбрать: играть с рекламой и аналитикой или только играть. Согласие на аналитику можно изменить в любой момент в разделе «Профиль» → «Настройки» → «Конфиденциальность». Согласие на рекламу фиксируется при первом запуске и сохраняется; отдельного переключателя рекламы нет. Отказ не ограничивает доступ к игре."
+          text: "При первом запуске Пользователь нажимает «Играть» и тем самым принимает настоящую Политику и соглашается с показом рекламы; варианта «играть без рекламы» нет. Аналитика — необязательный выбор: её можно включить или не включать при первом запуске, а изменить решение — в разделе «Профиль» → «Настройки» → «Аналитика». Отключение рекламы в Приложении не предусмотрено; если Пользователь не согласен с показом рекламы, он должен прекратить использование Приложения."
         },
         {
           type: "p",
@@ -101105,7 +101107,7 @@
             "игровой прогресс: уровень, опыт, монеты, открытые оформления, постройки города, улучшения, выбранный район;",
             "рекорды по режимам и в «Испытании дня», серия дней, ежедневные награды, задания, достижения и сундуки;",
             "история партий — до 50 последних записей: режим, счёт, линии, максимальное комбо, число ходов, длительность, дата и время, результат, звёзды приключений, идентификатор уровня и признак вызова;",
-            "настройки: звук, музыка, вибрация, отображение города, а также сведения о согласиях — версия, дата и факт согласия на рекламу и аналитику;",
+            "настройки: звук, музыка, вибрация, отображение города, а также сведения о согласиях — версия, дата, факт согласия на аналитику и факт принятия Политики и показа рекламы;",
             "служебные сведения, необходимые для работы Игры: время установки и последнего запуска, идентификаторы сохранения и активной партии, флаги обучения и служебные отметки."
           ]
         },
@@ -101119,18 +101121,18 @@
         },
         {
           type: "p",
-          text: "Локальные записи не передаются в полном объёме. При согласии на аналитику отдельные обезличенные события Игры могут отправляться в AppMetrica (раздел 5); при согласии на рекламу рекламный SDK получает технические сведения, перечисленные в разделе 4."
+          text: "Локальные записи не передаются в полном объёме. При согласии на аналитику отдельные обезличенные события Игры могут отправляться в AppMetrica (раздел 5); при показе рекламы рекламный SDK получает технические сведения, перечисленные в разделе 4."
         }
       ]
     },
     {
       id: "ads",
       number: 4,
-      title: "Реклама: данные при согласии на рекламу",
+      title: "Реклама: данные при показе рекламы",
       blocks: [
         {
           type: "p",
-          text: "Для показа рекламы Приложение использует Yandex Mobile Ads 8.8.1 и Рекламную сеть Яндекса. Рекламный SDK инициализируется только после того, как пользователь дал согласие на рекламу при первом запуске; без согласия реклама не загружается и не показывается, а рекламные запросы не отправляются."
+          text: "Для показа рекламы Приложение использует Yandex Mobile Ads 8.8.1 и Рекламную сеть Яндекса. Рекламный SDK инициализируется при первом запуске и показывается всем пользователям бесплатной Игры; отключить рекламу в Приложении нельзя. Если Пользователь не согласен с показом рекламы, он должен прекратить использование Приложения."
         },
         {
           type: "p",
@@ -101173,7 +101175,7 @@
         },
         {
           type: "p",
-          text: "Если при первом запуске выбрана игра без рекламы, реклама и бонусы за её просмотр недоступны, но основные режимы, прогресс, город, коллекция, награды и задания остаются доступными. Согласие на рекламу сохраняется; согласие на аналитику можно изменить в «Профиле» → «Настройках»."
+          text: "Реклама обязательна для бесплатной Игры и не отключается в настройках. Rewarded-ролики остаются добровольными и запускаются только по нажатию кнопки с иконкой видео; при их просмотре начисляются предусмотренные бонусы. Аналитику можно включить или отключить в «Профиле» → «Настройках» → «Аналитика»."
         },
         {
           type: "note",
@@ -101237,15 +101239,15 @@
         {
           type: "ul",
           items: [
-            "согласие субъекта персональных данных (пункт 1 части 1 статьи 6 Закона о персональных данных) — для обработки данных в целях показа рекламы и аналитики, а также для иных необязательных функций, если они требуют согласия;",
-            "исполнение договора (пользовательского соглашения и лицензии на использование Игры), стороной которого является пользователь (пункт 5 части 1 статьи 6 Закона о персональных данных), — для локального сохранения прогресса и обеспечения работы Игры;",
+            "согласие субъекта персональных данных (пункт 1 части 1 статьи 6 Закона о персональных данных) — для обработки данных в целях аналитики, а также для иных необязательных функций, если они требуют согласия;",
+            "исполнение договора (лицензии на использование бесплатной Игры), стороной которого является Пользователь (пункт 5 части 1 статьи 6 Закона о персональных данных), — для показа рекламы, локального сохранения прогресса и обеспечения работы Игры;",
             "законные интересы Оператора (пункт 7 части 1 статьи 6 Закона о персональных данных) — для обеспечения безопасности, предотвращения злоупотреблений и защиты прав, в объёме, допускаемом законодательством;",
             "исполнение обязанностей, возложенных на Оператора законодательством Российской Федерации (например, хранение отдельных технических сведений), — в предусмотренных законом случаях."
           ]
         },
         {
           type: "p",
-          text: "Согласие на рекламу и согласие на аналитику являются добровольными, раздельными, конкретными и информированными. Отказ от согласия не является условием доступа к основным возможностям Игры. Согласие можно отозвать в любой момент способом, указанным в разделе 11."
+          text: "Обработка данных для аналитики осуществляется на основании добровольного, конкретного и информированного согласия; его можно отозвать в любой момент способом, указанным в разделе 11. Показ рекламы является условием использования бесплатной Игры и не зависит от согласия на аналитику; отключить рекламу в Приложении нельзя."
         },
         {
           type: "p",
@@ -101253,7 +101255,7 @@
         },
         {
           type: "p",
-          text: "Обезличенные сведения, не относящиеся к персональным данным, могут обрабатываться без согласия. Независимо от этого Приложение запрашивает согласие до подключения рекламного SDK и SDK аналитики."
+          text: "Обезличенные сведения, не относящиеся к персональным данным, могут обрабатываться без согласия. Приложение запрашивает отдельное согласие до подключения SDK аналитики; рекламный SDK инициализируется при принятии Политики на первом запуске."
         },
         {
           type: "note",
@@ -101268,7 +101270,7 @@
       blocks: [
         {
           type: "p",
-          text: "Для работы Игры и подключённых по согласию сервисов данные могут передаваться следующим получателям:"
+          text: "Для работы Игры, показа рекламы и подключённых сервисов (аналитика — при согласии) данные могут передаваться следующим получателям:"
         },
         {
           type: "ul",
@@ -101331,7 +101333,7 @@
         },
         {
           type: "p",
-          text: "Оператор принимает разумные организационные и технические меры для защиты данных: ограничивает доступ, использует локальное хранение и защищённые каналы передачи (HTTPS) для сетевых запросов, исключает передачу данных без согласия. При этом ни один способ хранения и передачи данных не обеспечивает абсолютную защиту."
+          text: "Оператор принимает разумные организационные и технические меры для защиты данных: ограничивает доступ, использует локальное хранение и защищённые каналы передачи (HTTPS) для сетевых запросов, передаёт данные рекламным и аналитическим сервисам только в объёме и на условиях, описанных в Политике. При этом ни один способ хранения и передачи данных не обеспечивает абсолютную защиту."
         },
         {
           type: "p",
@@ -101382,11 +101384,11 @@
       blocks: [
         {
           type: "p",
-          text: "Согласие на рекламу фиксируется при первом запуске Приложения и сохраняется; отдельного переключателя рекламы в Приложении нет. Согласие на аналитику можно изменить в любой момент: «Профиль» → «Настройки» → «Аналитика». Изменения применяются сразу: новые аналитические события не отправляются, а при отзыве согласия на аналитику SDK аналитики отключается."
+          text: "Реклама показывается с первого запуска Приложения; отключить её в Приложении нельзя. Аналитику можно изменить в любой момент: «Профиль» → «Настройки» → «Аналитика». Изменения применяются сразу: новые аналитические события не отправляются, а при отзыве согласия на аналитику SDK аналитики отключается."
         },
         {
           type: "p",
-          text: "Если при первом запуске выбрана игра без рекламы, реклама не загружается и не показывается, а бонусы за просмотр роликов (продолжение партии, подсказка, замена фигур, удвоение награды, дополнительная награда дня) становятся недоступны. Основные режимы, прогресс, город, коллекция, награды и задания сохраняются, и Игра остаётся доступной без сети."
+          text: "Отказ от аналитики не отключает рекламу и не ограничивает основные режимы, прогресс, город, коллекцию, награды и задания. Реклама показывается в бесплатной Игре всегда, кроме случаев, когда она недоступна технически (например, нет сети); бонусные rewarded-ролики (продолжение партии, подсказка, замена фигур, удвоение награды, дополнительная награда дня) запускаются только по нажатию кнопки с иконкой видео. Основные режимы, прогресс и награды доступны и без сети."
         },
         {
           type: "p",
@@ -101417,7 +101419,7 @@
         },
         {
           type: "p",
-          text: "Приложение не предназначено для целенаправленного сбора персональных данных детей. Реклама настраивается как неперсонализированная, геолокация и рекламный идентификатор не запрашиваются. Если пользователь не достиг возраста, с которого по законодательству Российской Федерации допускается самостоятельное согласие на обработку персональных данных, ему следует ознакомиться с Политикой вместе с родителями или законными представителями и не давать согласие без их участия. Для пользователей до 18 лет полная игровая механика доступна без рекламы и аналитики — выбор «Только игра — без сбора данных» на экране согласия."
+          text: "Приложение не предназначено для целенаправленного сбора персональных данных детей. Реклама настраивается как неперсонализированная, геолокация и рекламный идентификатор не запрашиваются. Если пользователь не достиг возраста, с которого по законодательству Российской Федерации допускается самостоятельное согласие на обработку персональных данных, ему следует ознакомиться с Политикой вместе с родителями или законными представителями и не давать согласие без их участия. Для пользователей в возрасте от 16 до 18 лет использование Игры рекомендуется с ведома родителей или иных законных представителей; аналитику можно отключить в настройках, показ рекламы обязателен для бесплатной Игры."
         },
         {
           type: "p",
@@ -107254,9 +107256,13 @@
       });
     }
     function toast2(message, opts) {
-      safe2(() => {
-        if (typeof ctx2.toast === "function") ctx2.toast(message, opts || {});
-      });
+      const text = String(message || "").trim();
+      if (!text) return;
+      const o = opts && typeof opts === "object" ? opts : {};
+      const ms = Math.max(1400, Math.min(3400, Number(o.duration) || 2400));
+      const tone = o.kind === "error" ? "lose" : o.icon === "lightbulb" ? "hint" : "";
+      showBanner(text, ms, tone);
+      announce(text);
     }
     function saveGame() {
       safe2(() => {
@@ -107491,7 +107497,7 @@
         bgCanvas.height = bgh;
       }
       lastBgDraw = 0;
-      if (bannerEl && !bannerEl.hidden) bannerEl.style.top = `${Math.round(view.offY + 10)}px`;
+      placeBanner();
       if (prevW && (prevW !== w || prevH !== h)) {
         floatersEl.innerHTML = "";
       }
@@ -107963,8 +107969,8 @@
       cancelLater(bannerTimer);
       bannerEl.className = `g2-banner ${tone ? `g2-banner--${tone}` : ""}`;
       bannerEl.innerHTML = `${icon(tone === "lose" ? "info" : "sparkles", 15)}<span>${esc(text)}</span>`;
-      bannerEl.style.top = `${Math.round(view.offY + 10)}px`;
       bannerEl.hidden = false;
+      placeBanner();
       requestAnimationFrame(() => {
         if (!destroyed && bannerEl) bannerEl.classList.add("is-show");
       });
@@ -107975,6 +107981,11 @@
           if (bannerEl && !bannerEl.classList.contains("is-show")) bannerEl.hidden = true;
         }, 260);
       }, ms);
+    }
+    function placeBanner() {
+      if (!bannerEl || bannerEl.hidden) return;
+      const h = Math.max(24, bannerEl.offsetHeight || 32);
+      bannerEl.style.top = `${Math.max(6, Math.round(view.offY - h - 6))}px`;
     }
     function hideBanner() {
       cancelLater(bannerTimer);
@@ -109376,8 +109387,8 @@
     async function runRewarded(placement) {
       if (isOverOrLocked()) return false;
       if (!state2.settings || !state2.settings.adsConsent) {
-        toast2("Реклама отключена в настройках. Играйте без неё — всё важное доступно бесплатно.", { icon: "shield", duration: 3200 });
-        showBanner("Реклама отключена в настройках — играйте без награды", 2800, "hint");
+        toast2("Реклама сейчас недоступна. Попробуйте позже или играйте без награды.", { icon: "video", duration: 3200 });
+        showBanner("Реклама недоступна — играйте без награды", 2800, "hint");
         return false;
       }
       adBusy = true;
@@ -109408,7 +109419,7 @@
           toast2(adOutcomeMessage(res), { icon: "video", kind: "error", duration: 3400 });
           if (res && (res.reason === "offline" || res.unavailable)) shortMsg = "Реклама недоступна — играйте без награды";
           else if (res && res.reason === "not_ready") shortMsg = "Ролик ещё загружается — попробуйте чуть позже";
-          else if (res && res.reason === "disabled") shortMsg = "Реклама отключена в настройках";
+          else if (res && res.reason === "disabled") shortMsg = "Реклама сейчас недоступна";
         }
         showBanner(shortMsg, 2800, "lose");
         announce(shortMsg);
@@ -112801,7 +112812,7 @@
         if (adsOn) {
           actions += adBusy ? `<button type="button" class="btn rw-ad-btn btn-block is-loading" data-act="daily-extra" data-focus-key="rw:daily-extra" disabled aria-busy="true">${icon("refresh", 17, "spin")}<span>Загружаем ролик…</span></button>` : `<button type="button" class="btn rw-ad-btn btn-block" data-act="daily-extra" data-focus-key="rw:daily-extra">${icon("video", 17)}<span>Ещё +${fmt(m.extraAmount)} монет за ролик</span></button>`;
         } else {
-          actions += `<div class="rw-ad-note">${icon("info", 13)}<span>Дополнительный бонус за ролик недоступен: реклама отключена в настройках конфиденциальности.</span></div>`;
+          actions += `<div class="rw-ad-note">${icon("info", 13)}<span>Дополнительный бонус за ролик сейчас недоступен — попробуйте позже.</span></div>`;
         }
       } else if (m.extraClaimed) {
         actions += `<div class="rw-ad-done">${icon("check", 13)}<span>Бонус за ролик получен сегодня</span></div>`;
@@ -113699,14 +113710,6 @@
     if (item.mode === "zen") return { text: "Партия завершена", tone: "is-quit", icon: "moon" };
     return { text: "Поражение", tone: "is-lose", icon: "close" };
   }
-  function describeBuild(env2 = {}) {
-    const parts = [];
-    if (env2.commercial === true) parts.push("коммерческая сборка");
-    else if (env2.commercial === false) parts.push("демонстрационная сборка");
-    if (env2.demoAds === true && env2.commercial !== true) parts.push("демо-реклама");
-    const text = parts.join(" · ");
-    return text ? text.charAt(0).toUpperCase() + text.slice(1) : "Сборка приложения";
-  }
   function scoreOrDash(value) {
     const n = Math.max(0, Number(value) || 0);
     return n > 0 ? fmt(n) : "—";
@@ -113845,9 +113848,6 @@
     function getHistory() {
       if (!Array.isArray(state2.history)) return [];
       return state2.history.filter((item) => item && modeById2.has(item.mode));
-    }
-    function getPrivacyUrl() {
-      return privacyUrlFromEnv(env2);
     }
     function nextGoalView(now) {
       let goals;
@@ -114119,28 +114119,20 @@
       }
     }
     function toggleConsent(key, btn) {
-      if (!btn || key !== "ads" && key !== "analytics") return;
-      const next = key === "ads" ? !Boolean(state2.settings.adsConsent) : !Boolean(state2.settings.analyticsConsent);
-      if (key === "ads") updateConsent(state2, { ads: next }, Date.now());
-      else updateConsent(state2, { analytics: next }, Date.now());
+      if (!btn || key !== "analytics") return;
+      const next = !Boolean(state2.settings.analyticsConsent);
+      updateConsent(state2, { analytics: next }, Date.now());
       applyServices2();
       saveState2();
       trackEvent("consent_changed", {
-        ads: state2.settings.adsConsent ? 1 : 0,
+        ads: 1,
         analytics: state2.settings.analyticsConsent ? 1 : 0
       });
       syncSwitch(btn, next);
-      if (key === "ads") {
-        showToast(
-          next ? "Реклама и бонусы включены. Реклама неперсонализированная." : "Реклама и бонусы отключены. Игра доступна без ограничений.",
-          { icon: next ? "video" : "shield" }
-        );
-      } else {
-        showToast(
-          next ? "Аналитика включена. Спасибо — это помогает улучшать игру." : "Аналитика отключена. Новые события не отправляются.",
-          { icon: next ? "chart" : "shield" }
-        );
-      }
+      showToast(
+        next ? "Аналитика включена. Спасибо — это помогает улучшать игру." : "Аналитика отключена. Новые события не отправляются.",
+        { icon: next ? "chart" : "shield" }
+      );
     }
     function scrollToSettings() {
       const section = screen.querySelector("#profileSettings");
@@ -114172,12 +114164,6 @@
         console.warn("profile: openPrivacy", err);
       }
       showPrivacy(ctx2);
-    }
-    function openPrivacyOnline() {
-      const url = getPrivacyUrl();
-      if (!url) return;
-      const ok = openExternalUrl(ctx2, url);
-      if (!ok) showToast("Не удалось открыть ссылку. Попробуйте ещё раз.", { icon: "external", kind: "error" });
     }
     function openMode(modeId) {
       const mode = modeById2.get(modeId);
@@ -114230,16 +114216,12 @@
       }
       const visible = Math.min(history.length, historyVisible);
       const goal = nextGoalView(now);
-      const privacyUrl = getPrivacyUrl();
       const installTs = Number(state2.profile && state2.profile.installAt) || 0;
       let since = "";
       if (installTs > 0) {
         const d = new Date(installTs);
         if (!Number.isNaN(d.getTime())) since = `В игре с ${fmtDate(installTs)} ${d.getFullYear()}`;
       }
-      const version = String(env2.version || "1.0.0");
-      const versionCode = env2.versionCode !== void 0 && env2.versionCode !== null ? String(env2.versionCode) : "1";
-      const build = describeBuild(env2);
       const statCards = statsHtml(metrics, city, adv, now);
       const recordRows = recordsHtml(metrics, adv, now);
       screen.innerHTML = `
@@ -114402,7 +114384,7 @@
             <span class="prof-panel-ico is-cyan" aria-hidden="true">${icon("shield", 17)}</span>
             <div class="prof-panel-copy">
               <h3 class="prof-panel-title" id="profPrivacyTitle">Конфиденциальность</h3>
-              <p class="prof-panel-sub">Реклама — умеренная и только с согласия; аналитику можно менять в любой момент</p>
+              <p class="prof-panel-sub">Аналитика и политика конфиденциальности</p>
             </div>
           </div>
           <div class="prof-set-list">
@@ -114411,14 +114393,10 @@
         title: "Аналитика",
         action: "consent",
         checked: state2.settings.analyticsConsent,
-        desc: "Обезличенные события игры: партии, сессии, сбои и прогресс. Без имени, контактов и рекламных идентификаторов; геолокация отключена.",
+        desc: "Обезличенные события игры: партии, сессии, сбои и прогресс. Без имени, контактов и идентификаторов устройства; геолокация отключена.",
         glyph: icon("chart", 18),
         tone: "is-cyan"
       })}
-          </div>
-          <div class="prof-ads-note">
-            ${icon("video", 15)}
-            <span><b>Реклама в меру.</b> Паузы между партиями — не раньше 5 минут после установки, не чаще раза в 3 минуты и не сразу после бонусного ролика. Бонусные ролики — только по вашему желанию: подсказка, замена фигур, ×2 награда. Отдельного переключателя рекламы нет — согласие сохранено с первого запуска.</span>
           </div>
           <div class="prof-privacy-actions">
             <button type="button" class="prof-link-btn" data-action="privacy" aria-label="Открыть политику конфиденциальности">
@@ -114426,28 +114404,7 @@
               <span>Политика конфиденциальности</span>
               ${icon("chevronRight", 16)}
             </button>
-            ${privacyUrl ? `<button type="button" class="btn btn-ghost prof-online" data-action="privacy-online" aria-label="Открыть онлайн-версию политики во внешнем браузере">${icon("external", 16)}<span>Открыть онлайн-версию</span></button>` : ""}
-            <div class="prof-link-meta">${icon("info", 12)}<span>Локальная версия · ${esc(PRIVACY_BADGE)}</span></div>
           </div>
-          <div class="prof-privacy-note">${icon("shield", 14)}<span>Отказ от аналитики не ограничивает игру. Переключатель действует сразу; рекламное согласие берётся при первом запуске и сохраняется в настройках приложения.</span></div>
-        </div>
-
-        <div class="prof-panel glass prof-about" id="profileAbout" aria-labelledby="profAboutTitle">
-          <div class="prof-about-head">
-            <span class="prof-about-mark" aria-hidden="true">${brandGlyph(48)}</span>
-            <div class="prof-about-copy">
-              <div class="kicker">О приложении</div>
-              <h3 class="prof-about-name" id="profAboutTitle">Блокопад <span class="num">${esc(version)} (${esc(versionCode)})</span></h3>
-              <div class="prof-build-pill">${icon("info", 11)}<span>${esc(build)}</span></div>
-            </div>
-          </div>
-          <div class="prof-about-list">
-            <div class="prof-about-row is-cyan">${icon("feather", 15)}<span>Шрифты Nunito, Rubik, Russo One и Rubik Bubbles — OFL.</span></div>
-            <div class="prof-about-row is-violet">${icon("palette", 15)}<span>Графика и звук созданы процедурно.</span></div>
-            <div class="prof-about-row is-pink">${icon("heart", 15)}<span>Сделано с любовью к головоломкам.</span></div>
-            <div class="prof-about-row is-mint">${icon("lock", 15)}<span>Данные хранятся локально на устройстве и удаляются вместе с данными приложения в Android.</span></div>
-          </div>
-          <div class="prof-about-note">${icon("shield", 13)}<span>Игра работает без интернета. Сеть используется только для рекламы и аналитики — и только при вашем согласии.</span></div>
         </div>
       </section>
     `;
@@ -114489,9 +114446,6 @@
           break;
         case "privacy":
           openPrivacy2();
-          break;
-        case "privacy-online":
-          openPrivacyOnline();
           break;
         default:
           break;
@@ -116079,7 +116033,7 @@
       ok = false;
     }
     if (!silent) {
-      if (isResultOverlayOpen()) {
+      if (isResultOverlayOpen() || currentName === "game") {
         const list = drainToasts(state);
         deferredToasts.push(...list);
         if (deferredToasts.length > 14) deferredToasts.splice(0, deferredToasts.length - 14);
@@ -116140,7 +116094,7 @@
       screenRoot.scrollTop = 0;
     } catch (_) {
     }
-    if (name !== "game" || !isResultOverlayOpen()) {
+    if (name !== "game") {
       setTimeout(() => {
         try {
           flushDeferredToasts();
@@ -116589,12 +116543,6 @@
       bridge.setKeepScreenOn(true);
     } catch (_) {
     }
-    setTimeout(() => {
-      try {
-        flushDeferredToasts();
-      } catch (_) {
-      }
-    }, 260);
   }
   var ctx = {
     state,

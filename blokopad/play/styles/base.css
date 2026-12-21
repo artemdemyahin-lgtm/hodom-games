@@ -324,7 +324,7 @@ h1, h2, h3, h4, p { margin: 0; }
 /* ---------- Тосты ---------- */
 .toast-root { position: fixed; z-index: 220; left: 0; right: 0; bottom: calc(88px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 0 16px; pointer-events: none; }
 #toastRoot[data-screen="game"], #toastRoot[data-screen="modes"], #toastRoot[data-screen="adventure"] { bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
-.toast { max-width: min(100%, 400px); display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-radius: 16px; background: rgba(13, 25, 57, 0.96); border: 1px solid rgba(130, 181, 255, 0.24); color: #eef5ff; font-size: 12px; font-weight: 600; line-height: 1.4; box-shadow: 0 16px 42px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.08); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); opacity: 0; transform: translateY(10px) scale(0.97); transition: opacity 0.24s ease, transform 0.28s var(--ease-out); }
+.toast { max-width: min(100%, 400px); display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-radius: 16px; background: rgba(13, 25, 57, 0.96); border: 1px solid rgba(130, 181, 255, 0.24); color: #eef5ff; font-size: 12px; font-weight: 600; line-height: 1.4; box-shadow: 0 16px 42px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.08); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); opacity: 0; transform: translateY(10px) scale(0.97); transition: opacity 0.24s ease, transform 0.28s var(--ease-out); pointer-events: none; }
 .toast.show { opacity: 1; transform: translateY(0) scale(1); }
 .toast .ic { color: var(--cyan); flex: none; }
 .toast-reward .ic { color: var(--gold); }
